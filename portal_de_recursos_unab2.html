@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radar Inteligente de Recursos Electrónicos UNAB</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        unab: {
+                            primary: '#8E00FF',
+                            dark: '#2A003D',
+                            orange: '#FF9900',
+                            light: '#F5F5F5',
+                            grayBg: '#FAFAFA'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts & FontAwesome Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght=300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F5F5F5;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #E2E8F0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #8E00FF;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #FF9900;
+        }
+        
+        /* Radar Sweep Animation */
+        .radar-sweep {
+            background: conic-gradient(from 0deg, rgba(142, 0, 255, 0.1) 0deg, rgba(255, 153, 0, 0.4) 180deg, rgba(142, 0, 255, 0) 360deg);
+            animation: sweep 4s linear infinite;
+        }
+        @keyframes sweep {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Pulse effects for radar points */
+        .radar-pulse {
+            animation: pulse-ring 2s cubic-bezier(0.215, 0.610, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 1; }
+            100% { transform: scale(2.5); opacity: 0; }
+        }
+
+        /* Card interactive scale and hover */
+        .hover-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .hover-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(142, 0, 255, 0.12);
+        }
+
+        @keyframes spin-slow {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .animate-spin-slow {
+            animation: spin-slow 12s linear infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between text-slate-800 antialiased overflow-x-hidden">
+
+    <header class="bg-gradient-to-r from-unab-dark to-[#150021] text-white border-b border-unab-primary/30 sticky top-0 z-40 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center space-x-4">
+                <!-- UNAB OFFICIAL LOGO IMAGE WITH WHITE BACKGROUND -->
+                <div class="bg-white px-4 py-2 rounded-xl shadow-lg border border-unab-orange/30 flex items-center justify-center max-h-[52px]">
+                    <img src="UNAB HORIZONTAL 2023.png" alt="Universidad UNAB" class="h-8 sm:h-9 w-auto object-contain" onerror="this.onerror=null; this.src='https://placehold.co/150x42/ffffff/ff9900?text=UNAB';">
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-base font-bold tracking-tight text-white flex items-center gap-1.5">
+                        <i class="fa-solid fa-layer-group text-unab-orange text-xs"></i> Sistema de Bibliotecas
+                    </h1>
+                    <p class="text-[11px] text-unab-orange font-bold tracking-wider uppercase">Radar Inteligente de Recursos</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-3">
+                <!-- Sound Toggle button -->
+                <button onclick="toggleSound()" id="sound-toggle-btn" class="text-xs font-semibold bg-white/10 hover:bg-white/20 transition-all text-white p-2.5 rounded-full flex items-center justify-center border border-white/20 w-10 h-10" title="Activar/Silenciar sonido de proximidad">
+                    <i id="sound-icon" class="fa-solid fa-volume-high text-unab-orange text-sm animate-pulse"></i>
+                </button>
+                <button onclick="resetToHome()" class="text-xs font-semibold bg-white/10 hover:bg-white/20 transition-all text-white px-4 py-2 rounded-full flex items-center gap-2 border border-white/20">
+                    <i class="fa-solid fa-rotate-left"></i> Cambiar Intención
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Switch Tabs -->
+    <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6">
+        <div class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-2">
+            <!-- Radar por Intención Tab -->
+            <button onclick="switchView('radar')" id="tab-radar" class="flex-1 py-3 px-4 text-center rounded-xl font-bold text-sm flex flex-col items-center justify-center gap-1 transition-all bg-unab-primary text-white shadow-sm">
+                <span class="flex items-center gap-2 text-base font-bold">
+                    <i class="fa-solid fa-compass"></i> Radar por Intención
+                </span>
+                <span id="tab-radar-sub" class="text-[11px] font-normal text-white/90">
+                    Sintoniza recursos automáticamente según tu objetivo académico de hoy
+                </span>
+            </button>
+            
+            <!-- Cofre de Tesoros Tab -->
+            <button onclick="switchView('catalogo')" id="tab-catalogo" class="flex-1 py-3 px-4 text-center rounded-xl font-semibold text-sm flex flex-col items-center justify-center gap-1 text-slate-600 hover:text-unab-primary hover:bg-slate-100 transition-all">
+                <span id="tab-catalogo-title" class="flex items-center gap-2 text-base font-bold text-slate-700 transition-colors">
+                    <i class="fa-solid fa-box-open text-unab-orange"></i> Cofre de tesoros
+                </span>
+                <span id="tab-catalogo-sub" class="text-[11px] font-normal text-slate-500">
+                    (56 recursos electrónicos y más de $2.500 millones en información especializada al alcance de tu mano)
+                </span>
+            </button>
+        </div>
+    </div>
+
+    <main class="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- VIEW 1: INTENTION NAVIGATION SECTION -->
+        <section id="screen-intention-view" class="space-y-8">
+            
+            <!-- SCREEN 1: CHOOSE TARGET -->
+            <div id="screen-intention" class="block space-y-8">
+                <div class="text-center max-w-3xl mx-auto space-y-4 py-6">
+                    <!-- Adjusted Intelligent recommendation badge -->
+                    <div class="inline-flex items-center justify-center gap-2.5 bg-unab-primary/10 text-unab-primary px-5 py-2 rounded-full font-bold text-[11px] sm:text-xs uppercase tracking-wider border border-unab-primary/20 shadow-sm max-w-full">
+                        <i class="fa-solid fa-wand-magic-sparkles text-unab-orange animate-pulse"></i>
+                        <span>Asistente Inteligente de Recomendación</span>
+                    </div>
+                    <!-- Question with 'hoy' colored but not underlined -->
+                    <h2 class="text-3xl sm:text-5xl font-extrabold text-unab-dark tracking-tight leading-tight">
+                        ¿Qué necesitas hacer <span class="text-unab-orange font-extrabold">hoy</span>?
+                    </h2>
+                    <p class="text-base sm:text-lg text-slate-600 font-light">
+                        El radar de conocimiento de la UNAB ha indexado los recursos oficiales para que no tengas que buscar manualmente. Selecciona tu propósito:
+                    </p>
+                </div>
+
+                <!-- Grid of 4 main intents -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 pt-4">
+                    <!-- Tarea -->
+                    <div onclick="selectIntention('tarea')" class="hover-card cursor-pointer bg-white p-6 rounded-2xl border border-slate-200 hover:border-unab-primary flex flex-col justify-between h-72 shadow-sm group">
+                        <div class="space-y-4">
+                            <div class="w-14 h-14 bg-unab-primary/10 rounded-xl flex items-center justify-center text-unab-primary text-2xl group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-graduation-cap text-2xl text-unab-primary"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-unab-dark group-hover:text-unab-primary transition-colors">Tarea</h3>
+                                <p class="text-sm text-slate-500 mt-2">Apoyo para trabajos, actividades académicas y guías diarias del estudiante.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between mt-4">
+                            <span class="text-xs font-semibold text-unab-primary bg-unab-primary/10 px-3 py-1 rounded-full">Ruta Académica</span>
+                            <i class="fa-solid fa-arrow-right text-slate-400 group-hover:text-unab-primary group-hover:translate-x-1 transition-all"></i>
+                        </div>
+                    </div>
+
+                    <!-- Investigación -->
+                    <div onclick="selectIntention('investigacion')" class="hover-card cursor-pointer bg-white p-6 rounded-2xl border border-slate-200 hover:border-unab-primary flex flex-col justify-between h-72 shadow-sm group">
+                        <div class="space-y-4">
+                            <div class="w-14 h-14 bg-amber-500/10 rounded-xl flex items-center justify-center text-unab-orange text-2xl group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-brain text-2xl text-unab-orange"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-unab-dark group-hover:text-unab-primary transition-colors">Investigación</h3>
+                                <p class="text-sm text-slate-500 mt-2">Búsqueda rigurosa de información científica de alto impacto, indexaciones y papers especializados.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between mt-4">
+                            <span class="text-xs font-semibold text-unab-orange bg-unab-orange/10 px-3 py-1 rounded-full">Ruta Científica</span>
+                            <i class="fa-solid fa-arrow-right text-slate-400 group-hover:text-unab-primary group-hover:translate-x-1 transition-all"></i>
+                        </div>
+                    </div>
+
+                    <!-- Docencia -->
+                    <div onclick="selectIntention('docencia')" class="hover-card cursor-pointer bg-white p-6 rounded-2xl border border-slate-200 hover:border-unab-primary flex flex-col justify-between h-72 shadow-sm group">
+                        <div class="space-y-4">
+                            <div class="w-14 h-14 bg-emerald-500/10 rounded-xl flex items-center justify-center text-emerald-600 text-2xl group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-chalkboard-user text-2xl text-emerald-600"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-unab-dark group-hover:text-unab-primary transition-colors">Docencia</h3>
+                                <p class="text-sm text-slate-500 mt-2">Preparación de planes de estudio, actualización pedagógica y recursos didácticos oficiales.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between mt-4">
+                            <span class="text-xs font-semibold text-emerald-600 bg-emerald-500/10 px-3 py-1 rounded-full">Ruta Docente</span>
+                            <i class="fa-solid fa-arrow-right text-slate-400 group-hover:text-unab-primary group-hover:translate-x-1 transition-all"></i>
+                        </div>
+                    </div>
+
+                    <!-- Aprendizaje Libre -->
+                    <div onclick="selectIntention('aprendizaje')" class="hover-card cursor-pointer bg-white p-6 rounded-2xl border border-slate-200 hover:border-unab-primary flex flex-col justify-between h-72 shadow-sm group">
+                        <div class="space-y-4">
+                            <div class="w-14 h-14 bg-sky-500/10 rounded-xl flex items-center justify-center text-sky-500 text-2xl group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-seedling text-2xl text-sky-500"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-unab-dark group-hover:text-unab-primary transition-colors">Aprendizaje Libre</h3>
+                                <p class="text-sm text-slate-500 mt-2">Exploración autónoma, lectura libre, documentales y desarrollo de habilidades personales sin presiones.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between mt-4">
+                            <span class="text-xs font-semibold text-sky-500 bg-sky-500/10 px-3 py-1 rounded-full">Ruta de Exploración</span>
+                            <i class="fa-solid fa-arrow-right text-slate-400 group-hover:text-unab-primary group-hover:translate-x-1 transition-all"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TRANSITION SCANNING WAVE -->
+            <div id="screen-loading" class="hidden flex-col items-center justify-center py-16 space-y-8 animate-pulse text-center">
+                <div class="relative w-64 h-64 flex items-center justify-center bg-white rounded-full border border-slate-200 shadow-md">
+                    <div class="absolute w-full h-full rounded-full border border-unab-primary/10"></div>
+                    <div class="absolute w-5/6 h-5/6 rounded-full border border-unab-primary/15"></div>
+                    <div class="absolute w-2/3 h-2/3 rounded-full border border-unab-primary/20"></div>
+                    <div class="absolute w-full h-full rounded-full radar-sweep"></div>
+                    
+                    <div class="absolute top-1/4 left-1/3 w-3.5 h-3.5 bg-unab-orange rounded-full">
+                        <div class="absolute w-full h-full bg-unab-orange rounded-full radar-pulse"></div>
+                    </div>
+                    <div class="absolute bottom-1/3 right-1/4 w-3.5 h-3.5 bg-unab-primary rounded-full">
+                        <div class="absolute w-full h-full bg-unab-primary rounded-full radar-pulse"></div>
+                    </div>
+
+                    <div class="z-10 bg-white text-slate-800 p-5 rounded-full border-4 border-slate-100 shadow-xl flex items-center justify-center">
+                        <i class="fa-solid fa-satellite-dish text-2xl animate-bounce text-unab-orange"></i>
+                    </div>
+                </div>
+                
+                <div class="space-y-2">
+                    <h3 class="text-xl font-bold text-unab-dark">Sintonizando el detector del tesoro...</h3>
+                    <p id="loading-message" class="text-sm text-slate-500 font-medium">Buscando en las bases de datos de la UNAB</p>
+                </div>
+            </div>
+
+            <!-- ROUTE DASHBOARD (PANTALLA 2) -->
+            <div id="screen-radar-dashboard" class="hidden space-y-8">
+                <!-- Route Subheader (Header light modern type) -->
+                <div class="bg-gradient-to-r from-unab-dark to-[#450066] text-white p-6 sm:p-8 rounded-3xl shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-6 relative overflow-hidden border border-unab-primary/20">
+                    <div class="space-y-3 z-10">
+                        <div class="inline-flex items-center space-x-2 bg-unab-orange text-unab-dark px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider">
+                            <span id="route-icon" class="mr-1.5 flex items-center justify-center"></span>
+                            <span id="route-badge-text">Ruta Académica</span>
+                        </div>
+                        <h2 id="route-title" class="text-2xl sm:text-4xl font-black text-white">Ruta de apoyo académico</h2>
+                        <!-- Description removed completely for "Ruta de apoyo académico" as requested -->
+                        <div id="route-description-container"></div>
+                    </div>
+
+                    <div class="flex items-center space-x-4 bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/10 z-10 w-full md:w-auto">
+                        <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-xl text-unab-orange">
+                            <i class="fa-solid fa-compass animate-spin-slow"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs text-unab-orange font-bold uppercase tracking-wide">Yacimientos Identificados</div>
+                            <div class="text-sm font-semibold text-white">Ruta Optimizada</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3 RELEVANCE LANES (🔴 ALTA, 🟠 COMPLEMENTARIOS, 🟢 EXPLORACIÓN) -->
+                <div class="space-y-12">
+                    <!-- Lane 1: High Priority -->
+                    <div class="space-y-4">
+                        <div class="flex items-center space-x-2 border-b border-red-500/20 pb-2">
+                            <span class="w-3 h-3 rounded-full bg-red-600 animate-pulse"></span>
+                            <h3 class="text-lg font-bold text-red-600 tracking-wide uppercase flex items-center gap-2">
+                                Recursos Esenciales (🔴 Alta Prioridad)
+                            </h3>
+                        </div>
+                        <div id="lane-alta" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                    </div>
+
+                    <!-- Lane 2: Complementary -->
+                    <div class="space-y-4">
+                        <div class="flex items-center space-x-2 border-b border-amber-500/20 pb-2">
+                            <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                            <h3 class="text-lg font-bold text-amber-500 tracking-wide uppercase flex items-center gap-2">
+                                Recursos Complementarios (🟠 Media Prioridad)
+                            </h3>
+                        </div>
+                        <div id="lane-complementario" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                    </div>
+
+                    <!-- Lane 3: Exploration -->
+                    <div class="space-y-4">
+                        <div class="flex items-center space-x-2 border-b border-emerald-500/20 pb-2">
+                            <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                            <h3 class="text-lg font-bold text-emerald-600 tracking-wide uppercase flex items-center gap-2">
+                                Exploración Adicional (🟢 Baja Prioridad)
+                            </h3>
+                        </div>
+                        <div id="lane-exploracion" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                    </div>
+                </div>
+
+                <div class="pt-4 flex justify-center">
+                    <button onclick="resetToHome()" class="px-8 py-3.5 bg-white hover:bg-unab-primary hover:text-white text-unab-primary border border-unab-primary font-bold rounded-full shadow-lg hover:shadow-xl transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-circle-arrow-left"></i> Cambiar mi objetivo o intención de hoy
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: GLOBAL DATABASE CATALOG VIEW -->
+        <section id="screen-catalogo-view" class="hidden space-y-6">
+            <div class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 space-y-6 shadow-sm">
+                <div class="max-w-2xl">
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-unab-dark">Yacimiento Completo de Conocimiento</h2>
+                    <p class="text-sm text-slate-500 mt-1">Explora los 56 recursos del Sistema de Bibliotecas UNAB. Pasa el cursor sobre ellos para escuchar la señal del detector de metales del radar.</p>
+                </div>
+
+                <!-- Searching, Area filtering toolbar -->
+                <div class="flex flex-col lg:flex-row items-center gap-4">
+                    <div class="relative w-full lg:w-96">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="catalogo-search" oninput="filterCatalogo()" placeholder="Buscar recurso..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-unab-primary focus:border-transparent">
+                    </div>
+
+                    <!-- Category Selector -->
+                    <div class="flex flex-wrap gap-2 w-full lg:w-auto">
+                        <button onclick="filterCatalogoCat('ALL')" id="cat-all" class="px-4 py-2 rounded-xl text-xs font-bold bg-unab-primary text-white border border-unab-primary">Todos</button>
+                        <button onclick="filterCatalogoCat('SALUD')" id="cat-salud" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">Salud y Medicina</button>
+                        <button onclick="filterCatalogoCat('LEGAL')" id="cat-legal" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">Leyes y Normas</button>
+                        <button onclick="filterCatalogoCat('TECNOLOGIA')" id="cat-tec" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">Ingeniería y Ciencias</button>
+                        <button onclick="filterCatalogoCat('NEGOCIOS')" id="cat-neg" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">Negocios y Economía</button>
+                        <button onclick="filterCatalogoCat('GENERAL')" id="cat-gen" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">Multidisciplinar e Idiomas</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results grid -->
+            <div id="catalogo-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+            <!-- Empty results container -->
+            <div id="catalogo-empty" class="hidden text-center py-12 bg-white rounded-2xl border-2 border-dashed border-slate-200">
+                <i class="fa-solid fa-ghost text-4xl text-slate-400 mb-2"></i>
+                <h4 class="font-bold text-slate-600">Sin recursos en el yacimiento</h4>
+                <p class="text-xs text-slate-400 mt-1">Intenta ajustando el buscador de texto.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-100 border-t border-slate-200 py-6 text-slate-500 text-xs text-center">
+        <p>© 2026 Universidad Autónoma de Bucaramanga - UNAB. Sistema de Bibliotecas.</p>
+    </footer>
+
+    <!-- SOUNDS ENGINE & DATABASE -->
+    <script>
+        // Full database with 56 validated resources and exact links provided
+        const resourcesData = [
+            { name: "4Prot: Gamificación para el aprendizaje", url: "https://store.steampowered.com/app/1632020/4Prot/", category: "TECNOLOGIA", isPremium: true, desc: "Plataforma de simulación y gamificación interactiva diseñada para la adquisición de competencias profesionales." },
+            { name: "Access Anesthesiology", url: "http://aure.unab.edu.co/login?url=https://accessanesthesiology.mhmedical.com/", category: "SALUD", isPremium: true, desc: "Recurso integral que abarca desde la anestesia básica hasta el manejo avanzado del dolor de McGraw-Hill." },
+            { name: "Access Medicina", url: "http://aure.unab.edu.co/login?url=https://accessmedicina.mhmedical.com", category: "SALUD", isPremium: true, desc: "Biblioteca digital médica líder que provee respuestas rápidas para el ámbito clínico y académico." },
+            { name: "ACM Digital Library Premium", url: "http://aure.unab.edu.co/login?url=https://dl.acm.org", category: "TECNOLOGIA", isPremium: true, desc: "Vasto depósito de texto completo y citas que cubre computación, TI e ingeniería de software." },
+            { name: "Ámbito Jurídico", url: "http://aure.unab.edu.co/login?url=https://www.ambitojuridico.com", category: "LEGAL", isPremium: false, desc: "Portal colombiano de noticias, análisis de derecho, normatividad y coyuntura legal." },
+            { name: "Amolca", url: "http://aure.unab.edu.co/login?url=https://ebooks.amolca.com/auth/ip", category: "SALUD", isPremium: false, desc: "Editorial médica especializada con libros y atlas ilustrados de odontología y especialidades médicas." },
+            { name: "APA PsycNET (PsycArticles APA - PsycTESTS)", url: "http://aure.unab.edu.co/login?url=https://psycnet.apa.org/search/advanced", category: "SALUD", isPremium: true, desc: "Plataforma de la APA que contiene bases de datos en psicología, artículos y pruebas psicométricas." },
+            { name: "Argumento Legal", url: "http://aure.unab.edu.co/login?url=https://www.argumentolegal.com/", category: "LEGAL", isPremium: false, desc: "Herramienta especializada en jurisprudencia y argumentación estructurada para litigio." },
+            { name: "ASM Handbooks Online", url: "http://aure.unab.edu.co/login?url=https://dl.asminternational.org", category: "TECNOLOGIA", isPremium: false, desc: "La base de datos científica definitiva para ingenieros en ciencia de materiales y metalurgia." },
+            { name: "ClinicalKey", url: "http://aure.unab.edu.co/login?url=https://www.clinicalkey.es", category: "SALUD", isPremium: true, desc: "Buscador clínico inteligente de Elsevier con acceso a libros médicos, revistas y guías de práctica clínica." },
+            { name: "Compite 360", url: "http://www.compite360.com/LoginCompiteUnabApp/", category: "NEGOCIOS", isPremium: false, desc: "Sistema integrado de información empresarial y financiera de Cámaras de Comercio colombianas." },
+            { name: "Cuentos de Siempre", url: "http://aure.unab.edu.co/login?url=https://dt.cuentos.librotv.com/", category: "GENERAL", isPremium: false, desc: "Colección interactiva multimedia de literatura infantil y recursos de aprendizaje de Librotv." },
+            { name: "Digitalia Hispánica (Libros digitales)", url: "https://www-digitaliapublishing-com.aure.unab.edu.co/", category: "GENERAL", isPremium: false, desc: "Base de datos multiárea con miles de libros y revistas académicas en español." },
+            { name: "Ebooks7/24 (Libros digitales)", url: "http://aure.unab.edu.co/login?url=https://www.ebooks7-24.com", category: "GENERAL", isPremium: true, desc: "Biblioteca digital de textos académicos de editoriales prestigiosas para la educación superior." },
+            { name: "Economatica", url: "http://aure.unab.edu.co/login?url=https://economatica.com/", category: "NEGOCIOS", isPremium: true, desc: "Plataforma SaaS avanzada para el análisis de renta variable y acciones en mercados de América Latina." },
+            { name: "Elibro (Libros digitales)", url: "http://aure.unab.edu.co/login?url=https://elibro.net/es/lc/unab/inicio", category: "GENERAL", isPremium: true, desc: "La plataforma académica más completa de libros digitales multidisciplinarios en español." },
+            { name: "El Tiempo", url: "http://aure.unab.edu.co/login?url=https://www.eltiempo.com/", category: "GENERAL", isPremium: false, desc: "Acceso total a las noticias, reportajes y archivo histórico del principal periódico colombiano." },
+            { name: "EMIS University", url: "https://www-emis-com.aure.unab.edu.co/php/home", category: "NEGOCIOS", isPremium: true, desc: "Información detallada, reportes financieros y sectoriales sobre economías emergentes." },
+            { name: "Enciclopedia Digital Grandes Compositores Música Clásica", url: "http://aure.unab.edu.co/login?url=https://dt.musica.librotv.com/musicos/home", category: "GENERAL", isPremium: false, desc: "Guía interactiva sobre grandes figuras, hitos y partituras de la música clásica universal." },
+            { name: "Enciclopedia Digital Grandes Maestros Pintura", url: "http://aure.unab.edu.co/login?url=https://dt.arte.librotv.com/", category: "GENERAL", isPremium: false, desc: "Espacio multimedia de apreciación visual de las obras maestras del arte mundial." },
+            { name: "Estante Infinito (Streaming)", url: "https://estanteinfinito-com.aure.unab.edu.co/", category: "GENERAL", isPremium: false, desc: "Plataforma multimedia de streaming cultural con audiolibros, videos y novelas." },
+            { name: "Eureka. Editorial Médica Panamericana", url: "http://aure.unab.edu.co/login?url=https://www.medicapanamericana.com/eureka", category: "SALUD", isPremium: true, desc: "Biblioteca virtual para profesionales de la salud con textos médicos interactivos estructurados." },
+            { name: "Harvard Deusto Package", url: "http://aure.unab.edu.co/login?url=http://www.harvard-deusto.com/", category: "NEGOCIOS", isPremium: true, desc: "Revistas de management, estrategia empresarial, marketing y transformación digital corporativa." },
+            { name: "Futuribles", url: "http://aure.unab.edu.co/login?url=https://www-futuribles-com.aure.unab.edu.co/en/revue/", category: "GENERAL", isPremium: false, desc: "Revista dedicada a la prospectiva estratégica y al análisis de tendencias geopolíticas y sociales." },
+            { name: "Icontec e-Collection", url: "http://aure.unab.edu.co/login?url=https://ecollection.icontec.org/colacc.aspx?Q=8A4C0C562453830ABAA9751100A60A21", category: "LEGAL", isPremium: true, desc: "Sistema oficial de consulta para normas técnicas colombianas (NTC) aplicables a la industria." },
+            { name: "IEEE Xplore", url: "http://aure.unab.edu.co/login?url=https://ieeexplore.ieee.org/", category: "TECNOLOGIA", isPremium: true, desc: "Acceso a la literatura científica líder en ingeniería eléctrica, electrónica y ciencias de la computación." },
+            { name: "Inglés en 100 Días", url: "http://aure.unab.edu.co/login?url=https://dt2.ingles100.com/ingles_express/home/index", category: "GENERAL", isPremium: false, desc: "Método práctico y dinámico estructurado para el aprendizaje autónomo de la lengua inglesa." },
+            { name: "Jstor (Libros digitales)", url: "https://www-jstor-org.aure.unab.edu.co/", category: "GENERAL", isPremium: true, desc: "Amplio archivo digital de libros y artículos científicos, de gran valor en humanidades y ciencias sociales." },
+            { name: "Legis Xperta", url: "http://aure.unab.edu.co/login?url=https://xperta.legis.co", category: "LEGAL", isPremium: true, desc: "Plataforma líder en jurisprudencia, legislación, doctrina tributaria y jurídica colombiana." },
+            { name: "Legiscomex", url: "http://aure.unab.edu.co/login?url=https://www.legiscomex.com/", category: "NEGOCIOS", isPremium: false, desc: "Inteligencia comercial, regulaciones y estadísticas de comercio exterior." },
+            { name: "Make-Make", url: "http://aure.unab.edu.co/login?url=https://makemake.com.co", category: "GENERAL", isPremium: false, desc: "Biblioteca digital interactiva con literatura infantil y juvenil latinoamericana ilustrada." },
+            { name: "Metabuscador para investigadores", url: "https://itmstrial.libsteps.com/UNAB/index.php/default_search", category: "GENERAL", isPremium: false, desc: "Portal unificado de búsqueda en colecciones locales y bases de datos simultáneamente." },
+            { name: "Multilegis", url: "https://www-multilegis-com.aure.unab.edu.co/unab/", category: "LEGAL", isPremium: true, desc: "Soporte especializado con códigos, jurisprudencia y minutas prácticas de Legis." },
+            { name: "NNNConsult", url: "https://www-nnnconsult-com.aure.unab.edu.co/", category: "SALUD", isPremium: true, desc: "Herramienta digital especializada que reúne las taxonomías de enfermería NANDA, NOC y NIC." },
+            { name: "Noticiero Oficial", url: "https://www-noticieroficial-com.aure.unab.edu.co/clientes", category: "LEGAL", isPremium: false, desc: "Compilación confiable y diaria de normatividad, gacetas estatales y resoluciones del gobierno." },
+            { name: "Odilo Unired Virtual Library (Libros digitales)", url: "https://vlib.unired.edu.co/opac/#indice", category: "GENERAL", isPremium: false, desc: "Préstamos digitales e interactivos para la comunidad académica Unired." },
+            { name: "Ovid", url: "http://aure.unab.edu.co/login?url=https://ovides.ovidds.com/", category: "SALUD", isPremium: true, desc: "Portal que ofrece acceso riguroso a bases de datos de salud, farmacología y revistas médicas indexadas." },
+            { name: "Oxford Journals", url: "http://aure.unab.edu.co/login?url=https://academic.oup.com/", category: "GENERAL", isPremium: true, desc: "Revistas científicas de gran factor de impacto de la Universidad de Oxford." },
+            { name: "Pasa La Página", url: "http://aure.unab.edu.co/login?url=https://pasalapagina.com/home-unab.html", category: "GENERAL", isPremium: false, desc: "Quiosco digital con las mejores revistas de actualidad general de Colombia." },
+            { name: "Passport (Euromonitor Internacional)", url: "http://aure.unab.edu.co/login?url=https://www.portal.euromonitor.com", category: "NEGOCIOS", isPremium: true, desc: "Sistema global de estudios de mercado, demografía y estadísticas de industrias y países." },
+            { name: "Revistas PLoS", url: "https://plos.org/our-journals/", category: "SALUD", isPremium: false, desc: "Colección líder de publicaciones científicas y médicas con un modelo de acceso abierto." },
+            { name: "Sage Academic Books", url: "http://aure.unab.edu.co/login?url=https://sk.sagepub.com/books", category: "GENERAL", isPremium: true, desc: "Libros electrónicos de nivel superior, con especial énfasis en metodologías de ciencias sociales." },
+            { name: "Sage Journals", url: "http://aure.unab.edu.co/login?url=https://journals.sagepub.com", category: "GENERAL", isPremium: true, desc: "Revistas académicas arbitradas que cubren disciplinas de ciencias sociales, salud e ingeniería." },
+            { name: "ScienceDirect", url: "http://aure.unab.edu.co/login?url=https://www.sciencedirect.com", category: "TECNOLOGIA", isPremium: true, desc: "Plataforma líder de Elsevier para artículos científicos de texto completo en ciencias y tecnología." },
+            { name: "Scopus", url: "http://aure.unab.edu.co/login?url=https://www.scopus.com/home.url", category: "TECNOLOGIA", isPremium: true, desc: "La base de datos de resúmenes y citas de literatura científica más de vanguardia." },
+            { name: "Springer Nature", url: "http://aure.unab.edu.co/login?url=https://www.nature.com", category: "TECNOLOGIA", isPremium: true, desc: "Acceso a la emblemática revista Nature y revistas de primer nivel de ciencias físicas y de la vida." },
+            { name: "SpringerLink", url: "http://aure.unab.edu.co/login?url=https://link.springer.com", category: "TECNOLOGIA", isPremium: true, desc: "Repositorio exhaustivo de libros y revistas científicas en áreas de salud, exactas e ingeniería." },
+            { name: "STATdx", url: "http://aure.unab.edu.co/login?url=https://app.statdx.com/authenticate.go?vendor_id=Amirsys_IP_Authentication&group_id=Universidad_Autonoma_de_Bucaramanga", category: "SALUD", isPremium: true, desc: "Sistema inteligente de ayuda al diagnóstico en radiología con imágenes de alta definición." },
+            { name: "Taylor & Francis", url: "http://aure.unab.edu.co/login?url=https://www.tandfonline.com", category: "GENERAL", isPremium: true, desc: "Portal multidisciplinar de revistas de investigación de nivel internacional con soporte de citas." },
+            { name: "Tirant", url: "http://aure.unab.edu.co/login?url=https://bibliotecaglobal.tirant.com/cloudLibrary/login/login?username=UABUCARAMANGA&password=AUTONOMA2024", category: "LEGAL", isPremium: true, desc: "Biblioteca jurídica integral que provee dogmática, gacetas y un buscador inteligente de códigos." },
+            { name: "UpToDate", url: "http://aure.unab.edu.co/login?url=https://www.uptodate.com/contents/search?unid=^u&srcsys=EZPX281321", category: "SALUD", isPremium: true, desc: "El recurso líder de apoyo para la toma de decisiones clínicas médicas basadas en la evidencia." },
+            { name: "VirtualPRO", url: "https://www-virtualpro-co.aure.unab.edu.co/", category: "TECNOLOGIA", isPremium: false, desc: "Portal técnico y formativo centrado en procesos industriales, manufactura e ingeniería química." },
+            { name: "Visibility", url: "http://atozvisibility.com.aure.unab.edu.co/title", category: "GENERAL", isPremium: false, desc: "Herramienta diseñada para el monitoreo y visibilidad de publicaciones científicas locales." },
+            { name: "Vital Source", url: "http://aure.unab.edu.co/login?url=https://resolver.vitalsource.com", category: "GENERAL", isPremium: true, desc: "Plataforma de libros digitales que incorpora herramientas adaptativas para estudio avanzado." },
+            { name: "Vlex", url: "https://app-vlex-com.aure.unab.edu.co/", category: "LEGAL", isPremium: true, desc: "Buscador legal inteligente y global con jurisprudencia unificada asistida por IA." },
+            { name: "Web of Science", url: "https://aure.unab.edu.co/login?url=https://www.webofscience.com/wos/?Init=Yes&SrcApp=CR&SID=USW2EC0E37TClfcFCQokBRR6xyXns", category: "TECNOLOGIA", isPremium: true, desc: "Plataforma bibliométrica global de índices de citas para evaluar el impacto de la investigación académica." }
+        ];
+
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // Play standard sonar radar sound
+        function playSonarSound(frequency = 880, duration = 0.15) {
+            if (!soundEnabled) return;
+            initAudio();
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(frequency * 0.5, audioCtx.currentTime + duration);
+                
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch(e) {}
+        }
+
+        // Metal detector hover sound
+        let lastHoverTime = 0;
+        function playHoverBeep(premium = false) {
+            if (!soundEnabled) return;
+            const now = Date.now();
+            if (now - lastHoverTime < 160) return;
+            lastHoverTime = now;
+
+            initAudio();
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                osc.type = 'triangle';
+                const freq = premium ? 1300 : 750;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                
+                gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.08);
+            } catch(e) {}
+        }
+
+        // Treasure Arpeggio (Treasure Discovered melody)
+        function playTreasureArpeggio() {
+            if (!soundEnabled) return;
+            initAudio();
+            try {
+                const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
+                const now = audioCtx.currentTime;
+                
+                notes.forEach((freq, index) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + (index * 0.07));
+                    
+                    gain.gain.setValueAtTime(0.06, now + (index * 0.07));
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + (index * 0.07) + 0.35);
+                    
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    
+                    osc.start(now + (index * 0.07));
+                    osc.stop(now + (index * 0.07) + 0.35);
+                });
+            } catch(e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            if (soundEnabled) {
+                icon.className = "fa-solid fa-volume-high text-unab-orange text-sm animate-pulse";
+                playSonarSound(1000, 0.1);
+            } else {
+                icon.className = "fa-solid fa-volume-xmark text-slate-400 text-sm";
+            }
+        }
+
+        // STATE CONTROL
+        let currentView = 'radar';
+        let selectedIntention = '';
+        let catalogoSearchTerm = '';
+        let catalogoCategory = 'ALL';
+
+        function switchView(view) {
+            currentView = view;
+            playSonarSound(900, 0.08);
+            
+            const tabRadar = document.getElementById('tab-radar');
+            const tabCatalogo = document.getElementById('tab-catalogo');
+            
+            const tabRadarSub = document.getElementById('tab-radar-sub');
+            const tabCatalogoTitle = document.getElementById('tab-catalogo-title');
+            const tabCatalogoSub = document.getElementById('tab-catalogo-sub');
+            
+            const viewRadar = document.getElementById('screen-intention-view');
+            const viewCatalogo = document.getElementById('screen-catalogo-view');
+
+            if (view === 'radar') {
+                tabRadar.className = "flex-1 py-3 px-4 text-center rounded-xl font-bold text-sm flex flex-col items-center justify-center gap-1 transition-all bg-unab-primary text-white shadow-sm";
+                tabCatalogo.className = "flex-1 py-3 px-4 text-center rounded-xl font-semibold text-sm flex flex-col items-center justify-center gap-1 text-slate-600 hover:text-unab-primary hover:bg-slate-100 transition-all";
+                
+                if (tabRadarSub) tabRadarSub.className = "text-[11px] font-normal text-white/90";
+                if (tabCatalogoTitle) tabCatalogoTitle.className = "flex items-center gap-2 text-base font-bold text-slate-700 transition-colors";
+                if (tabCatalogoSub) tabCatalogoSub.className = "text-[11px] font-normal text-slate-500";
+                
+                viewRadar.classList.remove('hidden');
+                viewCatalogo.classList.add('hidden');
+            } else {
+                tabCatalogo.className = "flex-1 py-3 px-4 text-center rounded-xl font-bold text-sm flex flex-col items-center justify-center gap-1 transition-all bg-unab-primary text-white shadow-sm";
+                tabRadar.className = "flex-1 py-3 px-4 text-center rounded-xl font-semibold text-sm flex flex-col items-center justify-center gap-1 text-slate-600 hover:text-unab-primary hover:bg-slate-100 transition-all";
+                
+                if (tabRadarSub) tabRadarSub.className = "text-[11px] font-normal text-slate-500";
+                if (tabCatalogoTitle) tabCatalogoTitle.className = "flex items-center gap-2 text-base font-bold text-white transition-colors";
+                if (tabCatalogoSub) tabCatalogoSub.className = "text-[11px] font-normal text-white/90";
+                
+                viewCatalogo.classList.remove('hidden');
+                viewRadar.classList.add('hidden');
+                renderCatalogo();
+            }
+        }
+
+        function selectIntention(intention) {
+            selectedIntention = intention;
+            playSonarSound(800, 0.1);
+
+            document.getElementById('screen-intention').classList.add('hidden');
+            document.getElementById('screen-loading').classList.remove('hidden');
+
+            let tick = 0;
+            const loadingMessages = [
+                "Alineando brújula hacia bases de datos UNAB...",
+                "Detectando yacimientos de alta relevancia...",
+                "Generando tu ruta de conocimiento..."
+            ];
+
+            const interval = setInterval(() => {
+                if (tick < 3) {
+                    document.getElementById('loading-message').innerText = loadingMessages[tick];
+                    playSonarSound(600 + (tick * 100), 0.12);
+                    tick++;
+                } else {
+                    clearInterval(interval);
+                    showRadarRoute();
+                }
+            }, 800);
+        }
+
+        function getCategoryBadge(cat) {
+            switch(cat) {
+                case 'SALUD': return `<span class="bg-rose-500/10 text-rose-500 border border-rose-500/20 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider"><i class="fa-solid fa-heart-pulse mr-1"></i>Salud</span>`;
+                case 'LEGAL': return `<span class="bg-sky-500/10 text-sky-500 border border-sky-500/20 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider"><i class="fa-solid fa-scale-balanced mr-1"></i>Leyes</span>`;
+                case 'TECNOLOGIA': return `<span class="bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider"><i class="fa-solid fa-microchip mr-1"></i>Ingeniería</span>`;
+                case 'NEGOCIOS': return `<span class="bg-amber-500/10 text-amber-500 border border-amber-500/20 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider"><i class="fa-solid fa-chart-line mr-1"></i>Negocios</span>`;
+                default: return `<span class="bg-purple-500/10 text-purple-600 border border-purple-500/20 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider"><i class="fa-solid fa-book-open mr-1"></i>Multidisciplinar</span>`;
+            }
+        }
+
+        function showRadarRoute() {
+            document.getElementById('screen-loading').classList.add('hidden');
+            document.getElementById('screen-radar-dashboard').classList.remove('hidden');
+            playTreasureArpeggio();
+
+            const title = document.getElementById('route-title');
+            const badgeText = document.getElementById('route-badge-text');
+            const icon = document.getElementById('route-icon');
+            const routeDescContainer = document.getElementById('route-description-container');
+
+            let alta = [];
+            let comp = [];
+            let exp = [];
+
+            if (selectedIntention === 'tarea') {
+                title.innerText = "Ruta de apoyo académico";
+                badgeText.innerText = "Ruta Académica";
+                icon.innerHTML = `<i class="fa-solid fa-graduation-cap text-unab-dark"></i>`;
+                routeDescContainer.innerHTML = ``; // No description as requested
+
+                // 3 per lane to fully occupy grid columns (eliminates blank space)
+                alta = [
+                    { ...resourcesData.find(r => r.name.includes("Elibro (Libros digitales)")), desc: "Libros de texto en todas las áreas. Ideal para tareas y consultas rápidas. Uso: apoyo directo a trabajos y guías." },
+                    { ...resourcesData.find(r => r.name.includes("Odilo Unired Virtual Library")), desc: "Libros y audiolibros académicos. Uso: lectura rápida y comprensión." },
+                    { ...resourcesData.find(r => r.name.includes("Ebooks7/24")), desc: "Biblioteca digital de textos académicos de prestigiosas editoriales para la educación superior." }
+                ];
+                comp = [
+                    { ...resourcesData.find(r => r.name.includes("Digitalia Hispánica")), desc: "Libros académicos en español. Uso: ampliar información de clase." },
+                    { ...resourcesData.find(r => r.name.includes("Pasa La Página")), desc: "Revistas y publicaciones generales. Uso: contextualización y ejemplos." },
+                    { ...resourcesData.find(r => r.name.includes("Vital Source")), desc: "Plataforma de libros digitales con herramientas adaptativas de lectura ágil." }
+                ];
+                exp = [
+                    { ...resourcesData.find(r => r.name.includes("Sage Academic Books")), desc: "Libros multidisciplinarios avanzados. Uso: profundización opcional de temas complejos." },
+                    { ...resourcesData.find(r => r.name.includes("Inglés en 100 Días")), desc: "Método práctico y estructurado para el aprendizaje autónomo de la lengua inglesa." },
+                    { ...resourcesData.find(r => r.name.includes("Cuentos de Siempre")), desc: "Colección interactiva infantil y juvenil de literatura y recursos de aprendizaje de Librotv." }
+                ];
+            } else if (selectedIntention === 'investigacion') {
+                title.innerText = "Ruta de investigación científica";
+                badgeText.innerText = "Ruta Científica";
+                icon.innerHTML = `<i class="fa-solid fa-brain text-unab-dark"></i>`;
+                routeDescContainer.innerHTML = `<p class="text-sm sm:text-base text-slate-200 font-light font-medium">Este es tu mapa del tesoro con los accesos directos de alta relevancia científica</p>`;
+
+                alta = [
+                    resourcesData.find(r => r.name === "Scopus"),
+                    resourcesData.find(r => r.name === "Web of Science"),
+                    resourcesData.find(r => r.name === "ScienceDirect")
+                ];
+                comp = [
+                    resourcesData.find(r => r.name === "SpringerLink"),
+                    resourcesData.find(r => r.name === "Taylor & Francis"),
+                    resourcesData.find(r => r.name === "IEEE Xplore")
+                ];
+                exp = [
+                    resourcesData.find(r => r.name === "EMIS University"),
+                    resourcesData.find(r => r.name.includes("Passport")),
+                    resourcesData.find(r => r.name.includes("Jstor"))
+                ];
+            } else if (selectedIntention === 'docencia') {
+                title.innerText = "Ruta de fortalecimiento docente";
+                badgeText.innerText = "Ruta Docente";
+                icon.innerHTML = `<i class="fa-solid fa-chalkboard-user text-unab-dark"></i>`;
+                routeDescContainer.innerHTML = `<p class="text-sm sm:text-base text-slate-200 font-light font-medium">Bases de datos para la preparación pedagógica y diseño curricular de tus clases</p>`;
+
+                alta = [
+                    resourcesData.find(r => r.name.includes("Elibro (Libros digitales)")),
+                    resourcesData.find(r => r.name === "Sage Journals"),
+                    resourcesData.find(r => r.name.includes("Ebooks7/24"))
+                ];
+                comp = [
+                    resourcesData.find(r => r.name === "Harvard Deusto Package"),
+                    resourcesData.find(r => r.name === "Scopus"),
+                    resourcesData.find(r => r.name === "Oxford Journals")
+                ];
+                exp = [
+                    resourcesData.find(r => r.name.includes("Estante Infinito")),
+                    resourcesData.find(r => r.name.includes("Grandes Maestros Pintura")),
+                    resourcesData.find(r => r.name.includes("Grandes Compositores"))
+                ];
+            } else if (selectedIntention === 'aprendizaje') {
+                title.innerText = "Ruta de exploración personal";
+                badgeText.innerText = "Ruta de Exploración";
+                icon.innerHTML = `<i class="fa-solid fa-seedling text-unab-dark"></i>`;
+                routeDescContainer.innerHTML = `<p class="text-sm sm:text-base text-slate-200 font-light font-medium">Herramientas culturales y literarias para el desarrollo de competencias autónomas</p>`;
+
+                alta = [
+                    resourcesData.find(r => r.name.includes("Elibro (Libros digitales)")),
+                    resourcesData.find(r => r.name.includes("Odilo Unired Virtual Library")),
+                    resourcesData.find(r => r.name.includes("Make-Make"))
+                ];
+                comp = [
+                    resourcesData.find(r => r.name.includes("Grandes Maestros Pintura")),
+                    resourcesData.find(r => r.name.includes("Grandes Compositores")),
+                    resourcesData.find(r => r.name.includes("Estante Infinito"))
+                ];
+                exp = [
+                    resourcesData.find(r => r.name === "El Tiempo"),
+                    resourcesData.find(r => r.name.includes("Pasa La Página")),
+                    resourcesData.find(r => r.name.includes("Futuribles"))
+                ];
+            }
+
+            renderLane('lane-alta', alta, 'alta');
+            renderLane('lane-complementario', comp, 'complementario');
+            renderLane('lane-exploracion', exp, 'exploracion');
+        }
+
+        function renderLane(laneId, list, type) {
+            const container = document.getElementById(laneId);
+            container.innerHTML = "";
+
+            list.forEach(item => {
+                if (!item) return;
+                const card = createCardElement(item, type);
+                container.appendChild(card);
+            });
+        }
+
+        function createCardElement(item, priorityType) {
+            const div = document.createElement('div');
+            
+            let priorityBadge = '';
+            let borderStyle = '';
+            let bgStyle = 'bg-white hover:bg-white';
+            
+            if (priorityType === 'alta') {
+                priorityBadge = '<span class="text-[9px] font-extrabold text-red-600 bg-red-100 border border-red-200 px-2.5 py-1 rounded-full uppercase tracking-wider">🔴 Esencial</span>';
+                borderStyle = 'border-l-4 border-l-red-500';
+            } else if (priorityType === 'complementario') {
+                priorityBadge = '<span class="text-[9px] font-extrabold text-amber-600 bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-full uppercase tracking-wider">🟠 Medio</span>';
+                borderStyle = 'border-l-4 border-l-amber-500';
+            } else {
+                priorityBadge = '<span class="text-[9px] font-extrabold text-emerald-600 bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-full uppercase tracking-wider">🟢 Exploración</span>';
+                borderStyle = 'border-l-4 border-l-emerald-500';
+            }
+
+            div.className = `p-5 rounded-2xl border border-slate-200 flex flex-col justify-between h-56 hover-card relative overflow-hidden shadow-sm ${bgStyle} ${borderStyle}`;
+            
+            div.addEventListener('mouseenter', () => {
+                playHoverBeep(item.isPremium);
+            });
+
+            div.innerHTML = `
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        ${getCategoryBadge(item.category)}
+                        ${priorityBadge}
+                    </div>
+                    <h4 class="text-base font-bold text-unab-dark line-clamp-1 group-hover:text-unab-orange transition-colors">${item.name}</h4>
+                    <p class="text-xs text-slate-500 line-clamp-3 font-light leading-relaxed">${item.desc}</p>
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                    <span class="text-[10px] text-slate-400">Detector activo</span>
+                    <a href="${item.url}" target="_blank" class="px-4 py-1.5 bg-unab-primary/10 hover:bg-unab-primary text-unab-primary hover:text-white border border-unab-primary/20 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
+                        Usar ahora <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                    </a>
+                </div>
+            `;
+            return div;
+        }
+
+        function filterCatalogo() {
+            catalogoSearchTerm = document.getElementById('catalogo-search').value.toLowerCase();
+            renderCatalogo();
+        }
+
+        function filterCatalogoCat(cat) {
+            catalogoCategory = cat;
+            const buttons = {
+                'ALL': document.getElementById('cat-all'),
+                'SALUD': document.getElementById('cat-salud'),
+                'LEGAL': document.getElementById('cat-legal'),
+                'TECNOLOGIA': document.getElementById('cat-tec'),
+                'NEGOCIOS': document.getElementById('cat-neg'),
+                'GENERAL': document.getElementById('cat-gen')
+            };
+
+            Object.keys(buttons).forEach(key => {
+                if (key === cat) {
+                    buttons[key].className = "px-4 py-2 rounded-xl text-xs font-bold bg-unab-primary text-white border border-unab-primary shadow-sm";
+                } else {
+                    buttons[key].className = "px-4 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50";
+                }
+            });
+
+            playSonarSound(1100, 0.08);
+            renderCatalogo();
+        }
+
+        function renderCatalogo() {
+            const grid = document.getElementById('catalogo-grid');
+            const empty = document.getElementById('catalogo-empty');
+            grid.innerHTML = "";
+
+            const filtered = resourcesData.filter(item => {
+                const matchesSearch = item.name.toLowerCase().includes(catalogoSearchTerm) || item.desc.toLowerCase().includes(catalogoSearchTerm);
+                const matchesCat = (catalogoCategory === 'ALL' || item.category === catalogoCategory);
+                return matchesSearch && matchesCat;
+            });
+
+            if (filtered.length === 0) {
+                empty.classList.remove('hidden');
+                grid.classList.add('hidden');
+            } else {
+                empty.classList.add('hidden');
+                grid.classList.remove('hidden');
+
+                filtered.forEach(item => {
+                    const card = createCardElement(item, item.isPremium ? 'alta' : 'exploracion');
+                    grid.appendChild(card);
+                });
+            }
+        }
+
+        function resetToHome() {
+            playSonarSound(700, 0.1);
+            document.getElementById('screen-radar-dashboard').classList.add('hidden');
+            document.getElementById('screen-loading').classList.add('hidden');
+            document.getElementById('screen-intention').classList.remove('hidden');
+            selectedIntention = '';
+            switchView('radar');
+        }
+
+        window.onload = function() {
+            renderCatalogo();
+        }
+    </script>
+</body>
+</html>
